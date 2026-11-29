@@ -11,6 +11,10 @@ class SistemaClinico:
     def __init__(self, pacientes=None):
         self.__pacientes = list(pacientes) if pacientes else []
 
+    def listar_pacientes(self):
+        """Devuelve una copia de la lista de pacientes registrados."""
+        return list(self.__pacientes)
+
     @property
     def total_pacientes(self):
         return len(self.__pacientes)
