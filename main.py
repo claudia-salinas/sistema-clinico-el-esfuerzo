@@ -13,7 +13,7 @@ from datos_prueba import generar_pacientes_de_prueba
 from modelos import leer_fecha
 from sistema import SistemaClinico
 from usuarios import (Administrativo, Medico, AGREGAR_ATENCION, BUSCAR_PACIENTE,
-                      REGISTRAR_PACIENTE, VER_HISTORIAL)
+                      REGISTRAR_PACIENTE, VER_HISTORIAL, VER_REPORTE)
 
 
 def crear_usuarios_de_prueba():
@@ -122,6 +122,29 @@ def ver_historial(sistema, usuario, bitacora):
         print(f"  {numero}. {linea}")
 
 
+def generar_reporte(sistema, usuario, bitacora):
+    """Pide un periodo y muestra cuántas atenciones y pacientes hubo (RF-06)."""
+    inicio = input("Fecha de inicio (dd/mm/aaaa): ")
+    fin = input("Fecha de fin (dd/mm/aaaa): ")
+    try:
+        fecha_inicio = leer_fecha(inicio)
+        fecha_fin = leer_fecha(fin)
+        reporte = usuario.generar_reporte(sistema, fecha_inicio, fecha_fin)
+    except ValueError as error:
+        bitacora.registrar(usuario.nombre_usuario, "GENERAR_REPORTE",
+                           detalle=f"rechazado: {error}")
+        print("No se pudo generar el reporte:", error)
+        return
+    periodo = (f"{reporte['fecha_inicio'].strftime('%d/%m/%Y')} al "
+               f"{reporte['fecha_fin'].strftime('%d/%m/%Y')}")
+    # El reporte solo tiene fechas y cantidades, nunca datos clínicos
+    bitacora.registrar(usuario.nombre_usuario, "GENERAR_REPORTE",
+                       detalle=f"periodo {periodo}")
+    print(f"Reporte de atenciones del {periodo}")
+    print("  Total de atenciones:", reporte["total_atenciones"])
+    print("  Pacientes atendidos:", reporte["total_pacientes_atendidos"])
+
+
 # Opciones del menú: (código, permiso que se necesita, texto, función)
 OPCIONES = [
     ("1", REGISTRAR_PACIENTE, "Registrar paciente nuevo", registrar_paciente),
@@ -129,6 +152,7 @@ OPCIONES = [
     ("3", BUSCAR_PACIENTE, "Buscar pacientes por apellido", buscar_por_apellido),
     ("4", AGREGAR_ATENCION, "Agregar atención a un paciente", agregar_atencion),
     ("5", VER_HISTORIAL, "Ver historial clínico de un paciente", ver_historial),
+    ("6", VER_REPORTE, "Generar reporte de atenciones por periodo", generar_reporte),
 ]
 
 
@@ -145,17 +169,17 @@ def trabajar_con_sesion(sistema, usuario, bitacora):
         print(f"Usuario: {usuario.nombre_completo} ({usuario.rol})")
         for codigo, _, texto, _ in permitidas:
             print(f"{codigo}. {texto}")
-        print("6. Cambiar de usuario")
-        print("7. Salir")
+        print("7. Cambiar de usuario")
+        print("8. Salir")
         opcion = input("Elija una opción: ").strip()
 
         codigos_permitidos = [o[0] for o in permitidas]
         match opcion:
-            case "6":
-                return True
             case "7":
+                return True
+            case "8":
                 return False
-            case "1" | "2" | "3" | "4" | "5" if opcion in codigos_permitidos:
+            case "1" | "2" | "3" | "4" | "5" | "6" if opcion in codigos_permitidos:
                 # Se busca la función solo entre las opciones de este rol
                 elegida = next(o for o in permitidas if o[0] == opcion)
                 try:
@@ -164,7 +188,7 @@ def trabajar_con_sesion(sistema, usuario, bitacora):
                     bitacora.registrar(usuario.nombre_usuario, "ACCESO_DENEGADO",
                                        detalle=str(error))
                     print("Acceso denegado:", error)
-            case "1" | "2" | "3" | "4" | "5":
+            case "1" | "2" | "3" | "4" | "5" | "6":
                 # La opción existe, pero este rol no la tiene permitida
                 bitacora.registrar(usuario.nombre_usuario, "ACCESO_DENEGADO",
                                    detalle=f"opción {opcion}")
