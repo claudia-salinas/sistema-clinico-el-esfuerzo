@@ -25,12 +25,13 @@ Al iniciar se elige un usuario. Cada rol ve solo sus opciones:
 
 | Usuario | Rol | Puede |
 |---|---|---|
-| Marta Pérez, Raúl Quispe | Médico | Buscar pacientes, ver el historial completo y agregar atenciones |
-| Juan López | Administrativo | Registrar y buscar pacientes; en el historial no ve diagnósticos |
+| Marta Pérez, Raúl Quispe | Médico | Buscar pacientes, ver el historial completo, agregar atenciones y generar el reporte de atenciones por periodo |
+| Juan López | Administrativo | Registrar y buscar pacientes, generar el reporte de atenciones por periodo; en el historial no ve diagnósticos |
 
 ## Seguridad
 
-- El DNI, el teléfono y los datos clínicos (diagnóstico, tratamiento y notas) se mantienen cifrados con Fernet en memoria (RNF-01). Aún no se guardan los pacientes en un archivo.
+- El DNI, el teléfono y los datos clínicos (diagnóstico, tratamiento y notas) se mantienen cifrados con Fernet (RNF-01).
+- Los pacientes y sus atenciones se guardan en `datos/pacientes.dat` con todo su contenido cifrado, y se cargan al iniciar el programa (CE-04).
 - La bitácora (RF-05) registra quién hizo qué y cuándo, con el DNI enmascarado, y se guarda cifrada en `datos/bitacora.log`.
 - La clave se guarda en `datos/clave.key`. Esa carpeta no se sube al repositorio (está en el .gitignore). Si se pierde la clave, los datos cifrados con ella no se pueden recuperar.
 
@@ -53,3 +54,5 @@ python prueba_viabilidad.py
 | seguridad.py | Cifrado y enmascarado de DNI (RNF-01) |
 | datos_prueba.py | Pacientes ficticios para las pruebas |
 | prueba_viabilidad.py | Medición del tiempo de búsqueda (CE-02) |
+| almacenamiento.py | Guardado y carga de los pacientes en un archivo cifrado (CE-04) |
+| reportes.py | Reporte de atenciones por periodo (RF-06) |
