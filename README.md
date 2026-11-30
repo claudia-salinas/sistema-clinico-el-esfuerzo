@@ -30,7 +30,7 @@ Al iniciar se elige un usuario. Cada rol ve solo sus opciones:
 
 ## Seguridad
 
-- El DNI, el teléfono y los datos clínicos (diagnóstico, tratamiento y notas) se guardan cifrados con Fernet (RNF-01).
+- El DNI, el teléfono y los datos clínicos (diagnóstico, tratamiento y notas) se mantienen cifrados con Fernet en memoria (RNF-01). Aún no se guardan los pacientes en un archivo.
 - La bitácora (RF-05) registra quién hizo qué y cuándo, con el DNI enmascarado, y se guarda cifrada en `datos/bitacora.log`.
 - La clave se guarda en `datos/clave.key`. Esa carpeta no se sube al repositorio (está en el .gitignore). Si se pierde la clave, los datos cifrados con ella no se pueden recuperar.
 
