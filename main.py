@@ -7,7 +7,9 @@ Antes de ver el menú, la persona elige con qué usuario ingresa (RF-04).
 Cada rol ve solo las opciones que tiene permitidas: el personal
 administrativo no puede ver diagnósticos ni agregar atenciones.
 Cada acción queda registrada en la bitácora (RF-05).
+Los pacientes se guardan en un archivo cifrado y se cargan al iniciar (CE-04).
 """
+from almacenamiento import Almacenamiento
 from bitacora import Bitacora
 from datos_prueba import generar_pacientes_de_prueba
 from modelos import leer_fecha
@@ -161,7 +163,19 @@ def menu_del_usuario(usuario):
     return [opcion for opcion in OPCIONES if usuario.tiene_permiso(opcion[1])]
 
 
-def trabajar_con_sesion(sistema, usuario, bitacora):
+# Opciones que cambian los datos: después de ellas se guarda el archivo
+OPCIONES_QUE_GUARDAN = ("1", "4")
+
+
+def guardar_datos(sistema, almacenamiento):
+    """Guarda todos los pacientes en el archivo cifrado."""
+    try:
+        almacenamiento.guardar(sistema.listar_pacientes())
+    except OSError as error:
+        print("No se pudieron guardar los datos:", error)
+
+
+def trabajar_con_sesion(sistema, usuario, bitacora, almacenamiento):
     """Muestra el menú del usuario. Devuelve True si pidió cambiar de usuario."""
     while True:
         permitidas = menu_del_usuario(usuario)
@@ -184,6 +198,8 @@ def trabajar_con_sesion(sistema, usuario, bitacora):
                 elegida = next(o for o in permitidas if o[0] == opcion)
                 try:
                     elegida[3](sistema, usuario, bitacora)
+                    if opcion in OPCIONES_QUE_GUARDAN:
+                        guardar_datos(sistema, almacenamiento)
                 except PermissionError as error:
                     bitacora.registrar(usuario.nombre_usuario, "ACCESO_DENEGADO",
                                        detalle=str(error))
@@ -198,9 +214,28 @@ def trabajar_con_sesion(sistema, usuario, bitacora):
                 print("Opción no válida.")
 
 
-def main():
-    # Hospital simulado con 500 pacientes ficticios ya registrados
+def cargar_sistema(almacenamiento):
+    """Carga los pacientes del archivo cifrado.
+
+    La primera vez, que todavía no hay archivo, se generan los 500 pacientes
+    ficticios del hospital simulado y se guardan.
+    """
+    if almacenamiento.existe():
+        return SistemaClinico(almacenamiento.cargar())
     sistema = SistemaClinico(generar_pacientes_de_prueba())
+    guardar_datos(sistema, almacenamiento)
+    return sistema
+
+
+def main():
+    almacenamiento = Almacenamiento()
+    try:
+        sistema = cargar_sistema(almacenamiento)
+    except ValueError as error:
+        # No se sigue, para no sobrescribir un archivo que no se pudo leer
+        print("No se pudo leer el archivo de pacientes:", error)
+        print("Si perdió la clave y desea empezar de cero, borre la carpeta datos.")
+        return
     usuarios = crear_usuarios_de_prueba()
     bitacora = Bitacora()
     while True:
@@ -208,7 +243,8 @@ def main():
         if usuario is None:
             break
         bitacora.registrar(usuario.nombre_usuario, "INICIO_SESION")
-        cambiar_usuario = trabajar_con_sesion(sistema, usuario, bitacora)
+        cambiar_usuario = trabajar_con_sesion(sistema, usuario, bitacora,
+                                              almacenamiento)
         bitacora.registrar(usuario.nombre_usuario, "CIERRE_SESION")
         if not cambiar_usuario:
             break
