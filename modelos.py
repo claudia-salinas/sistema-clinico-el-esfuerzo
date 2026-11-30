@@ -64,6 +64,30 @@ class Atencion:
             texto += " | Documentos: " + ", ".join(self.__documentos)
         return texto
 
+    def a_diccionario(self):
+        """Convierte la atención a un diccionario para guardarla en el archivo.
+
+        Los datos clínicos se entregan tal como están en memoria, cifrados.
+        """
+        return {
+            "fecha": self.__fecha.isoformat(),
+            "diagnostico": self.__diagnostico,
+            "tratamiento": self.__tratamiento,
+            "notas": self.__notas,
+            "documentos": list(self.__documentos),
+        }
+
+    @classmethod
+    def desde_diccionario(cls, datos):
+        """Vuelve a crear una atención a partir de un diccionario guardado."""
+        atencion = cls(descifrar(datos["diagnostico"]),
+                       descifrar(datos["tratamiento"]),
+                       descifrar(datos["notas"]),
+                       date.fromisoformat(datos["fecha"]))
+        for documento in datos["documentos"]:
+            atencion.adjuntar_documento(documento)
+        return atencion
+
 
 class HistorialClinico:
     """Conjunto de atenciones de un paciente, en orden de registro."""
@@ -131,3 +155,30 @@ class Paciente:
 
     def mostrar_ficha(self):
         return f"{self.obtener_nombre_completo()} - DNI: {self.dni_enmascarado}"
+
+    def a_diccionario(self):
+        """Convierte el paciente y su historial a un diccionario para guardarlo.
+
+        El DNI, el teléfono y los datos clínicos se entregan cifrados.
+        """
+        return {
+            "dni": self.__dni,
+            "nombres": self.__nombres,
+            "apellidos": self.__apellidos,
+            "fecha_nacimiento": self.__fecha_nacimiento.isoformat(),
+            "telefono": self.__telefono,
+            "atenciones": list(map(lambda atencion: atencion.a_diccionario(),
+                                   self.__historial.atenciones)),
+        }
+
+    @classmethod
+    def desde_diccionario(cls, datos):
+        """Vuelve a crear un paciente con su historial a partir de un diccionario."""
+        paciente = cls(descifrar(datos["dni"]), datos["nombres"],
+                       datos["apellidos"],
+                       date.fromisoformat(datos["fecha_nacimiento"]),
+                       descifrar(datos["telefono"]))
+        for datos_atencion in datos["atenciones"]:
+            paciente.historial.agregar_atencion(
+                Atencion.desde_diccionario(datos_atencion))
+        return paciente
